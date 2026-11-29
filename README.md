@@ -50,6 +50,20 @@ of which the game or those mods do on their own.
 - **Server-authoritative config.** Settings are registered with Jötunn, so the server's
   values are pushed to clients and non-admins cannot change them.
 
+## Verified compatible mods
+
+Tested in game with this version, alongside everything in *Requirements*:
+
+| Mod | Tested version | What was checked |
+|---|---|---|
+| **KG Item Drawers** | 1.4.0 | drawers are pulled from, and their per-storage switch works |
+| **Adventure Backpacks** | 2.4.7 | materials in the equipped backpack count when crafting and building; arrows and bolts fire straight out of it |
+| **Plateautem** | 0.4.3 | the totem is fuelled from nearby storage, and from the backpack |
+| **CoreWoodExtras** (MagicMike) | 2.5.3 | its `mm_corewood_chest_public`, `mm_corewood_chest_private` and `mm_corewood_stackable_chest` count as storage — the same Seal Blubber was rotated through all three chest types and a vanilla chest, and the cooking station offered the recipe every time |
+
+Anything else that uses Valheim's own `Container` should work the same way. A container another mod implements entirely on
+its own — a custom inventory that never creates a `Container` — cannot be read by this mod, by design.
+
 ## Requirements
 
 > **Every player *and* the server must install this mod.** Multiplayer compatibility is

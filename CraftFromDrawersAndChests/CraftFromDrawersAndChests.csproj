@@ -191,6 +191,7 @@
     <Compile Include="Logic\StationFeedRules.cs" />
     <Compile Include="Logic\StorageKind.cs" />
     <Compile Include="Logic\StorageRefreshRules.cs" />
+    <Compile Include="Logic\StorageTrackingRules.cs" />
     <Compile Include="Logic\PlateautemFuelRules.cs" />
     <Compile Include="Logic\BackpackAmmoRules.cs" />
     <Compile Include="Logic\ToggleRules.cs" />

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BepInEx.Logging;
+using CraftFromDrawersAndChests.Logic;
 using HarmonyLib;
 
 namespace CraftFromDrawersAndChests.Storage
@@ -35,9 +36,8 @@ namespace CraftFromDrawersAndChests.Storage
         /// <summary>Set once, so the live-patch breadcrumb is written at most once per session.</summary>
         private static bool breadcrumbLogged;
 
-        /// <summary>The name prefixes CraftFromContainers' predicate accepts (a built piece, or a mod-named container).</summary>
-        private const string BuiltPiecePrefix = "piece_";
-        private const string ContainerNamePrefix = "Container";
+        /// <summary>The name prefixes CraftFromContainers' predicate accepted (a built piece, or a mod-named container).</summary>
+        /// <remarks>Moved into <see cref="StorageTrackingRules"/> so the rule can be tested; see the type.</remarks>
 
         /// <summary>
         /// The Valheim ZDO key that records a container's creator. It is a game key, not one of this
@@ -47,6 +47,9 @@ namespace CraftFromDrawersAndChests.Storage
         private static readonly int CreatorHash = "creator".GetStableHashCode();
 
         private static readonly List<Container> TrackedContainers = new List<Container>();
+
+        /// <summary>Prefab names already reported as rejected, so a rejection is explained once per session.</summary>
+        private static readonly HashSet<string> rejectedLogged = new HashSet<string>(StringComparer.Ordinal);
 
         /// <summary>
         /// The live set of tracked containers. Internal: only <see cref="StorageRegistry"/> reads it,
@@ -90,6 +93,42 @@ namespace CraftFromDrawersAndChests.Storage
 
             if (track)
                 AddUnique(__instance);
+            else
+                LogRejectionOnce(__instance, view);
+        }
+
+        /// <summary>
+        /// Names the reason a container was not tracked, once per distinct prefab name and only with Debug on.
+        /// <para>
+        /// This exists because its absence cost a whole round trip: three CoreWoodExtras chests were rejected by
+        /// the tracking predicate and nothing in the log said so — the only breadcrumb is the one-shot line for
+        /// the very first <c>Awake</c>. A container that is not tracked can never appear in a readout, so the
+        /// exclusion has to be able to report itself.
+        /// </para>
+        /// </summary>
+        private static void LogRejectionOnce(Container container, ZNetView view)
+        {
+            FeatureFlags flags = PluginConfig.Flags;
+            if (container == null || flags == null || !flags.IsDebug)
+                return;
+
+            string name = container.name;
+            if (!rejectedLogged.Add(name ?? "<null>"))
+                return;
+
+            ZDO zdo = view != null ? view.GetZDO() : null;
+            Log.LogInfo("[chest] not tracked: '" + name + "' inventory=" +
+                        (container.GetInventory() != null) + " zdo=" + (zdo != null) +
+                        " creator=" + (zdo != null ? zdo.GetLong(CreatorHash, 0L) : 0L) +
+                        " insidePiece=" + InsidePiece(container) +
+                        " (tracked when it has an inventory and a ZDO and either a piece_/Container name, " +
+                        "a creator, or a parent Piece)");
+        }
+
+        /// <summary>Whether the container belongs to a built <c>Piece</c>, the same test eligibility applies.</summary>
+        private static bool InsidePiece(Container container)
+        {
+            return container != null && container.GetComponentInParent<Piece>() != null;
         }
 
         /// <summary>Drops a destroyed container from the tracked set.</summary>
@@ -126,14 +165,12 @@ namespace CraftFromDrawersAndChests.Storage
                 return false;
 
             string name = container.name;
-            if (name != null &&
-                (name.StartsWith(BuiltPiecePrefix, StringComparison.Ordinal) ||
-                 name.StartsWith(ContainerNamePrefix, StringComparison.Ordinal)))
-            {
-                return true;
-            }
-
-            return zdo.GetLong(CreatorHash, 0L) != 0L;
+            return StorageTrackingRules.ShouldTrack(
+                container.GetInventory() != null,
+                zdo != null,
+                name,
+                zdo != null && zdo.GetLong(CreatorHash, 0L) != 0L,
+                InsidePiece(container));
         }
 
         /// <summary>

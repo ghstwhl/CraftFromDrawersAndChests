@@ -4,6 +4,33 @@ All notable changes to this mod are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.2] - 2026-11-30
+
+### Fixed
+
+- **Chests from another mod are tracked even when their prefabs are not named like vanilla chests.** The
+  tracking predicate was CraftFromContainers' verbatim rule: track a container when its GameObject name starts
+  with `piece_` or `Container`, or when its ZDO carries a non-zero `creator`. MagicMike-CoreWoodExtras names
+  its pieces `mm_corewood_chest_public`, `mm_corewood_chest_private`, `mm_corewood_stackable_chest`,
+  `mm_barrel_01` and so on — a vanilla `Container` and `Piece` on the same object, but neither test passed, so
+  those containers never entered the tracked set at all. Three of them, each holding the same SealBlubber in
+  turn, were invisible at the cooking station while a plain wooden chest worked.
+
+  The predicate now also accepts a container that is part of a built `Piece`, which is exactly the test
+  eligibility already applies — so this cannot open the pull to loose containers. The rule moved to
+  `Logic/StorageTrackingRules` with a table test covering the vanilla, mod-named, foreign-named-in-a-piece,
+  creator-only, loose and inventory-less/ZDO-less cases.
+
+- **A rejected container now says so.** With Debug on, a container that is not tracked logs once per prefab
+  name: `[chest] not tracked: 'mm_barrel_01(Clone)' inventory=True zdo=True creator=0 insidePiece=False …`.
+  Its absence is what made the report above need a session to diagnose — the only breadcrumb used to be the
+  one-shot line for the first `Awake` of the session.
+
+  **Verified in game, 2026-11-30:** with MagicMike-CoreWoodExtras 2.5.3 installed, the same Seal Blubber was
+  rotated through `mm_corewood_chest_public`, `mm_corewood_chest_private`, `mm_corewood_stackable_chest` and a
+  vanilla wooden chest, and the cooking station offered the recipe at every step. CoreWoodExtras is now listed
+  in the README's verified compatible mods.
+
 ## [2.2.1] - 2026-11-28
 
 ### Fixed
