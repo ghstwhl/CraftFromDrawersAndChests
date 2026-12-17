@@ -416,3 +416,20 @@ Source: `..\No-Chest-Block-Original` (MID/MIT-licensed MultiUserChest 0.6.2, GUI
   forced-debug 2.1.0 (106,830 B) for the two-player retest, with the release package rebuilt clean after it.
 - Owed: an in-game two-player pass. Expected from the same scenario: B opening A's chest logs
   `claimed=True … => GrantInUse`, A keeps `storage 157`, and no more `ForceSendZDO`/revision churn on open.
+
+# Done: Valheim 1.0.32 compatibility (2.2.3, 2026-12-17)
+
+- [x] Confirmed the release: Steam news "Hotfix 1.0.32" (2026-12-01 03:52 local); Managed assemblies rewritten
+      2026-12-01 05:37; appmanifest buildid 27032906.
+- [x] Rebuilt the references for 1.0.32 and pointed `Directory.Build.props` at it.
+- [x] API diff, 1.0.31 vs 1.0.32: **zero change in either assembly** (`assembly_valheim` 24,554 members,
+      `assembly_utils` 1,992, both Compare-Object diff 0). The file hashes differ, so the hotfix is body/data
+      only — which an API dump cannot see.
+- [x] Because the absorbed chest layer carries two **live transpilers**, the IL of their targets was compared
+      directly: `InventoryGui.UpdateContainer` 139 lines, `Inventory.AddItem(ItemData,int,int,int,bool)` 802
+      lines — identical old vs new, patterns still present (`ldfld m_currentContainer` + `IsValid/IsOwner`,
+      `call ZLog::Log`).
+- [x] `Test-PatchTargets.ps1 -GameVersion 1.0.32`: 44 PASS + the 3 conditional classes (`ItemDrawerCompat` x2,
+      `QuickStackPatch`), unchanged. 353/353 tests.
+- [x] Release 2.2.3 packaged (`CraftFromDrawersAndChests-2.2.3.zip`, 111,586 B, `sha256:6835DE6E…`).
+- [ ] Not committed; not released.

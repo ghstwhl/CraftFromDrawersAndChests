@@ -4,6 +4,20 @@ All notable changes to this mod are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.3] - 2026-12-17 (test build, not released)
+
+### Changed
+
+- Rebuilt against Valheim 1.0.32 (hotfix, 2026-12-01) and verified compatibility. No behaviour change here.
+- Verification detail: the hotfix has **no API change at all**. `assembly_valheim` and `assembly_utils` both
+  dump identically to 1.0.31 (24,554 and 1,992 members, zero diff), so the change is in method bodies or data —
+  the file hashes differ, the member lists do not. Because the absorbed chest layer carries two live
+  **transpilers**, which the API diff cannot judge, the IL of both methods they pattern-match was compared
+  directly: `InventoryGui.UpdateContainer` (139 lines) and `Inventory.AddItem(ItemData,int,int,int,bool)`
+  (802 lines) are identical instruction for instruction, and both patterns still match —
+  `ldfld m_currentContainer` + `callvirt Container::IsOwner`, and `call ZLog::Log`. All 44 patch targets
+  resolve, and 353/353 unit tests pass.
+
 ## [2.2.2] - 2026-11-30
 
 ### Fixed
